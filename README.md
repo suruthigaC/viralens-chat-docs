@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # ViralLens — Chat With Your Documents
 
 A runnable MVP built for the supplied take-home brief: Next.js + Tailwind frontend, Express + TypeScript API, PostgreSQL + pgvector, and OpenAI for embeddings and answers.
@@ -60,3 +61,7 @@ git add .
 git commit -m "Build ViralLens document chat MVP"
 ```
 Keep `.env` out of Git. Commit the `.env.example`, README, and source.
+=======
+# viralens-chat-docs
+Chat with your documents (RAG) - ViralLens take-home
+>>>>>>> 57cb0737727c9df5c864a01e0e6e517b401deeee
