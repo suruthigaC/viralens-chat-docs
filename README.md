@@ -49,7 +49,11 @@ Next.js UI -> Express API -> MySQL. A PDF is extracted page by page, split into 
 - **Replace-by-filename** can overwrite a document by accident.
 
 ## One place the AI was wrong
-TODO: write one real example from your build: what the AI produced, how you noticed (a test, an error, reading the code), and how you fixed it. For example, if it ever wrote a query without `user_id`, say so and describe the two-account test that caught it. Don't invent one; use something that really happened.
+The AI-generated README described the stack as PostgreSQL + pgvector with OpenAI
+embeddings, but the code actually uses MySQL, local embeddings (all-MiniLM-L6-v2)
+and Claude. I caught it when I read the README against `apps/api/.env.example` and
+`package.json` before submitting. I rewrote the README to match the code, so a
+reviewer following it would not install the wrong database.
 
 ## Demo checklist
 1. Register two users.
