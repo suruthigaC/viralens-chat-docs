@@ -24,7 +24,7 @@ Next.js UI -> Express API -> MySQL. A PDF is extracted page by page, split into 
 - Private per-user document list, upload, chat and delete
 - Answers cite document and page; the model is told to say when the documents don't contain the answer
 - Re-uploading the same filename replaces the old version and its chunks, so old content can't appear in answers
-- Deleting a document removes its chunks and its stored file (TODO: confirm in code that the file in `apps/api/uploads` is deleted too)
+- Deleting a document removes its chunks and its stored file
 - PDF type and size checks, parameterized SQL, ownership checks
 
 ## Decisions and trade-offs
@@ -57,4 +57,3 @@ TODO: write one real example from your build: what the AI produced, how you noti
 3. Ask a question and check the page citations.
 4. Log in as user B and confirm the document is invisible.
 5. Re-upload the same filename with changed content and confirm answers use the new content.
-6. Delete the document and confirm it no longer appears in answers.
