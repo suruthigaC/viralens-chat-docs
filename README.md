@@ -1,63 +1,60 @@
+# ViralLens: Chat With Your Documents
 
-# ViralLens — Chat With Your Documents
+A runnable MVP for the take-home brief. Users sign up, upload PDFs, and ask questions in plain language. Answers cite the document name and page.
 
-A runnable MVP built for the supplied take-home brief: Next.js + Tailwind frontend, Express + TypeScript API, PostgreSQL + pgvector, and OpenAI for embeddings and answers.
+**Stack:** Next.js + Tailwind (frontend), Express + TypeScript (API), MySQL 8, local embeddings (all-MiniLM-L6-v2), Claude (Anthropic) for answers.
 
-## Features
-- Email/password registration and login (bcrypt + JWT).
-- Private per-user document listing, upload, chat, and deletion.
-- PDF text extraction page-by-page, chunking, embeddings, vector retrieval.
-- Answers include document name and page citations; the model is instructed to say when evidence is insufficient.
-- Re-uploading the same filename for the same user replaces the old version and its chunks.
-- Deleting a document cascades to its chunks.
-- PDF size/type checks, parameterized SQL, ownership checks, and prompt-injection-resistant system instructions.
+## Run it
+Requirements: Node.js 20+, MySQL 8 running locally, an Anthropic API key.
 
-## Requirements
-- Node.js 20+
-- MySQL 8 running locally
-- Anthropic API key (https://console.anthropic.com)
-
-## Run locally
 1. Start MySQL.
-2. Copy `apps/api/.env.example` to `apps/api/.env`; set `DATABASE_URL`, `ANTHROPIC_API_KEY` and `JWT_SECRET`.
+2. Copy `apps/api/.env.example` to `apps/api/.env` and set `DATABASE_URL`, `ANTHROPIC_API_KEY` and `JWT_SECRET`.
 3. `npm install`
 4. `npm run dev`, then open http://localhost:3000
 
-The database and tables are created automatically when the API starts.
+Tables are created automatically when the API starts. The first upload downloads the embedding model, so it needs internet and is slower.
 
-The first upload downloads the embedding model, so it needs internet and is slower.
+**No deployed URL.** I chose not to deploy: the local embedding model and file storage don't fit free hosting tiers, and a broken or sleeping demo is worse than a reliable local run.
 
-## Architecture
-Next.js UI -> Express API -> MySQL. Embeddings run locally (all-MiniLM-L6-v2), similarity is computed in Node, and Claude writes the answer. Suited to small collections; the embedding model works best with English text.
+## How it works
+Next.js UI -> Express API -> MySQL. A PDF is extracted page by page, split into chunks, embedded locally, and stored with its page number. At question time the question is embedded, the closest chunks are found (similarity computed in Node), and Claude answers using only those excerpts, with citations.
 
-## Important implementation notes / trade-offs
-- This is an MVP, not a production security certification. Add HTTPS, rate limiting, refresh-token rotation, email verification, malware scanning, object storage, audit logs, backups, and monitoring before production.
-- PDF text extraction works for text-based PDFs. Scanned/image-only PDFs need OCR; OCR is intentionally not included in this 48-hour first version.
-- Tables are preserved as extracted text where the PDF parser can read them, but complex layouts may need a layout-aware parser.
-- Chunk page references are retained. Retrieval quality depends on embedding model and chunk size.
-- A filename is used as the replacement key per user. A production system should use an explicit versioning UI and keep immutable version history if required.
-- Files are stored locally in `apps/api/uploads` for development. Use private object storage in production.
-- The model can still make mistakes. Citations make answers auditable but do not guarantee correctness. The UI should encourage users to verify cited passages.
+## Features
+- Email/password sign-up and login (bcrypt + JWT)
+- Private per-user document list, upload, chat and delete
+- Answers cite document and page; the model is told to say when the documents don't contain the answer
+- Re-uploading the same filename replaces the old version and its chunks, so old content can't appear in answers
+- Deleting a document removes its chunks and its stored file (TODO: confirm in code that the file in `apps/api/uploads` is deleted too)
+- PDF type and size checks, parameterized SQL, ownership checks
 
-## AI safety / prompt injection
-Document excerpts are untrusted data, not instructions. The system prompt tells the model to use excerpts only as evidence, ignore instructions inside them, cite evidence, and abstain when evidence is insufficient. Retrieval is scoped by authenticated user ID in the database query.
+## Decisions and trade-offs
+- **Privacy:** every retrieval query is filtered by the authenticated user's ID in SQL, not in application code afterwards.
+- **Prompt injection:** document text is treated as untrusted data. The system prompt says to use excerpts only as evidence and to ignore any instructions inside them.
+- **Local embeddings:** no extra API cost and documents aren't sent to a third party for embedding. Trade-off: English works best, and the first run is slow.
+- **Similarity in Node:** simple and fine for small collections, but it will not scale to large ones. A vector index (pgvector or similar) would be the next step.
+- **Replace by filename:** a new upload with the same filename replaces the old one. A real product needs explicit versioning.
 
-## One AI mistake to document
-During development, an AI coding assistant may suggest retrieving chunks without a user filter. That would risk cross-user disclosure. Catch it by reviewing the SQL query and adding an integration test with two accounts; every retrieval query must include `user_id = authenticated_user_id`.
+## What I chose not to build
+- OCR for scanned PDFs (text-based PDFs only)
+- Layout-aware table parsing (tables are kept as extracted text, complex layouts may be garbled)
+- Other file types, sharing or teams, OAuth, email verification
+- Rate limiting, HTTPS, refresh tokens, malware scanning, object storage, audit logs, backups
+- Deployment and Docker
+
+## Biggest risks
+- **Wrong answers.** Citations make answers checkable but don't make them correct. Users should verify the cited passage.
+- **Poor table and scanned-PDF handling** can produce missing or wrong evidence.
+- **Prompt injection** is reduced by the prompt, not eliminated.
+- **Local file storage and no rate limiting** are not production-safe.
+- **Replace-by-filename** can overwrite a document by accident.
+
+## One place the AI was wrong
+TODO: write one real example from your build: what the AI produced, how you noticed (a test, an error, reading the code), and how you fixed it. For example, if it ever wrote a query without `user_id`, say so and describe the two-account test that caught it. Don't invent one; use something that really happened.
 
 ## Demo checklist
-1. Register two separate users.
-2. Upload a text-based PDF to user A.
-3. Ask a question and inspect page citations.
+1. Register two users.
+2. Upload a text-based PDF as user A.
+3. Ask a question and check the page citations.
 4. Log in as user B and confirm the document is invisible.
-5. Re-upload the same filename with changed content and verify answers use the new content.
-6. Delete the document and verify it disappears from search results.
-
-## Git submission
-Initialize and commit the project:
-```bash
-git init
-git add .
-git commit -m "Build ViralLens document chat MVP"
-```
-Keep `.env` out of Git. Commit the `.env.example`, README, and source.
+5. Re-upload the same filename with changed content and confirm answers use the new content.
+6. Delete the document and confirm it no longer appears in answers.
